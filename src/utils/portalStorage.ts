@@ -101,6 +101,94 @@ export interface PrdamsCertificate {
   signature: string;
 }
 
+export interface InternshipDailyReport {
+  id: string;
+  date: string;
+  studentName: string;
+  studentId: string;
+  content: string;
+  blockers: string;
+  hoursWorked: number;
+  qualityScore: number;
+  sentiment: number;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reviewFeedback?: string;
+  submittedAt: string;
+}
+
+export interface InternshipTask {
+  id: string;
+  title: string;
+  description: string;
+  assignedToName: string;
+  assignedToId: string;
+  createdByName: string;
+  status: 'assigned' | 'submitted' | 'completed' | 'failed' | 'expired';
+  dueDate: string;
+  submittedAt?: string;
+  submissionUrl?: string;
+  submissionText?: string;
+  score?: number;
+  feedback?: string;
+}
+
+export interface InternshipAttendanceRecord {
+  id: string;
+  personName: string;
+  role: 'student' | 'mentor';
+  date: string;
+  status: 'present' | 'absent' | 'leave';
+  markedAt: string;
+}
+
+export interface InternshipDocument {
+  id: string;
+  title: string;
+  description: string;
+  fileName: string;
+  fileType: string;
+  fileSize: string;
+  uploadedBy: string;
+  uploadedAt: string;
+  downloadUrl?: string;
+}
+
+export interface InternshipAnnouncement {
+  id: string;
+  title: string;
+  content: string;
+  author: string;
+  date: string;
+  priority: 'NORMAL' | 'URGENT';
+}
+
+export interface InternshipStudentProfile {
+  id: string;
+  name: string;
+  email: string;
+  domain: string;
+  college: string;
+  mentorName: string;
+  mentorId: string;
+  batch: 'Platinum Batch' | 'Gold Batch' | 'Silver Batch' | 'Remedial Batch';
+  attendanceRate: number;
+  taskCompletionRate: number;
+  avgScore: number;
+  predictedGrade: 'Outstanding' | 'On Track' | 'At Risk';
+  riskLevel: 'Low' | 'Medium' | 'High';
+  certificateIssued: boolean;
+  certificateCode?: string;
+}
+
+export interface InternshipMentorProfile {
+  id: string;
+  name: string;
+  email: string;
+  department: string;
+  specialization: string;
+  activeMenteesCount: number;
+}
+
 export interface InternshipAssignment {
   id: string;
   week: number;
@@ -289,6 +377,210 @@ const initialCertificates: PrdamsCertificate[] = [
   }
 ];
 
+const initialInternshipStudents: InternshipStudentProfile[] = [
+  {
+    id: 'stud-1',
+    name: 'Trivin',
+    email: 'trivin@nexora.com',
+    domain: 'Autonomous AI & Full-Stack Systems',
+    college: 'Nexora Institute of Technology',
+    mentorName: 'Shakthi J.',
+    mentorId: 'ment-1',
+    batch: 'Platinum Batch',
+    attendanceRate: 0.96,
+    taskCompletionRate: 0.88,
+    avgScore: 96.5,
+    predictedGrade: 'Outstanding',
+    riskLevel: 'Low',
+    certificateIssued: true,
+    certificateCode: 'NX-CERT-2026-A94F81'
+  },
+  {
+    id: 'stud-2',
+    name: 'Kavitha R.',
+    email: 'kavitha@nexora.com',
+    domain: 'Cloud Infrastructure & DevOps',
+    college: 'Nexora Institute of Technology',
+    mentorName: 'Shakthi J.',
+    mentorId: 'ment-1',
+    batch: 'Gold Batch',
+    attendanceRate: 0.92,
+    taskCompletionRate: 0.80,
+    avgScore: 88.0,
+    predictedGrade: 'On Track',
+    riskLevel: 'Low',
+    certificateIssued: false
+  },
+  {
+    id: 'stud-3',
+    name: 'Dinesh Kumar',
+    email: 'dinesh@nexora.com',
+    domain: 'UI/UX Design & Human Interface',
+    college: 'Nexora Institute of Technology',
+    mentorName: 'Arun V.',
+    mentorId: 'ment-2',
+    batch: 'Silver Batch',
+    attendanceRate: 0.78,
+    taskCompletionRate: 0.65,
+    avgScore: 74.0,
+    predictedGrade: 'On Track',
+    riskLevel: 'Medium',
+    certificateIssued: false
+  }
+];
+
+const initialInternshipMentors: InternshipMentorProfile[] = [
+  {
+    id: 'ment-1',
+    name: 'Shakthi J.',
+    email: 'shakthi@nexora.com',
+    department: 'Autonomous Systems & Core Platforms',
+    specialization: 'Full-Stack Web, Mobile, and Edge AI Architecture',
+    activeMenteesCount: 8
+  },
+  {
+    id: 'ment-2',
+    name: 'Arun V.',
+    email: 'arun@nexora.com',
+    department: 'Cloud Infrastructure & DevOps',
+    specialization: 'Container Orchestration, CI/CD, and Security',
+    activeMenteesCount: 6
+  }
+];
+
+const initialInternshipTasks: InternshipTask[] = [
+  {
+    id: 'task-101',
+    title: 'Modern Multi-Platform UI Architecture & State Management',
+    description: 'Design and implement unified responsive layouts across Android, iOS, and Desktop with Capacitor and Vite.',
+    assignedToName: 'Trivin',
+    assignedToId: 'stud-1',
+    createdByName: 'Shakthi J.',
+    status: 'completed',
+    dueDate: '2026-11-15T18:00:00Z',
+    submittedAt: '2026-11-14T16:20:00Z',
+    submissionUrl: 'https://github.com/TRIVIN3004/nexora_one',
+    submissionText: 'Engineered unified component structure with TailwindCSS 4, React 19, and capacitor bridges.',
+    score: 98,
+    feedback: 'Outstanding architecture and flawless execution across all targets! Evaluated by Trivin.'
+  },
+  {
+    id: 'task-102',
+    title: 'Supabase Cloud Pooler Integration & Real-Time Attendance Punch',
+    description: 'Connect to Supabase transaction pooler for seamless biometric attendance sync and DPR daily logging.',
+    assignedToName: 'Trivin',
+    assignedToId: 'stud-1',
+    createdByName: 'Shakthi J.',
+    status: 'completed',
+    dueDate: '2026-11-18T18:00:00Z',
+    submittedAt: '2026-11-17T11:45:00Z',
+    submissionUrl: 'https://github.com/TRIVIN3004/nexora_one',
+    submissionText: 'Integrated Supabase pooler endpoints with offline fallback resilience.',
+    score: 95,
+    feedback: 'Excellent zero-latency caching mechanism and secure credential handling.'
+  },
+  {
+    id: 'task-103',
+    title: 'FastAPI Backend Endpoints & NLP Report Analyzer Integration',
+    description: 'Integrate NLTK VADER sentiment analysis and structural scoring with FastAPI serverless endpoints.',
+    assignedToName: 'Trivin',
+    assignedToId: 'stud-1',
+    createdByName: 'Shakthi J.',
+    status: 'assigned',
+    dueDate: '2026-11-26T18:00:00Z'
+  },
+  {
+    id: 'task-104',
+    title: 'Scikit-Learn Random Forest Classifier Pipeline & Risk Badging',
+    description: 'Train and deploy student completion probability model with precision evaluation rubrics.',
+    assignedToName: 'Trivin',
+    assignedToId: 'stud-1',
+    createdByName: 'Shakthi J.',
+    status: 'assigned',
+    dueDate: '2026-11-30T18:00:00Z'
+  }
+];
+
+const initialInternshipReports: InternshipDailyReport[] = [
+  {
+    id: 'rep-1',
+    date: '2026-11-21',
+    studentName: 'Trivin',
+    studentId: 'stud-1',
+    content: 'Successfully configured multi-platform build scripts for Android APK, Windows Portable EXE, and Web deployment. Resolved secret scanning filters in CI/CD.',
+    blockers: 'None. All pipelines compiling cleanly.',
+    hoursWorked: 8.5,
+    qualityScore: 96,
+    sentiment: 0.85,
+    status: 'APPROVED',
+    reviewFeedback: 'Great momentum and proactive build automation.',
+    submittedAt: '06:15 PM'
+  },
+  {
+    id: 'rep-2',
+    date: '2026-11-20',
+    studentName: 'Trivin',
+    studentId: 'stud-1',
+    content: 'Engineered DPR punch credentials verification modal and unified navigation bar styling for tablet and desktop viewports.',
+    blockers: 'None.',
+    hoursWorked: 8.0,
+    qualityScore: 94,
+    sentiment: 0.78,
+    status: 'APPROVED',
+    reviewFeedback: 'UI looks immaculate and responsive.',
+    submittedAt: '05:45 PM'
+  }
+];
+
+const initialInternshipAttendance: InternshipAttendanceRecord[] = [
+  { id: 'iatt-1', personName: 'Trivin', role: 'student', date: '2026-11-21', status: 'present', markedAt: '09:00 AM' },
+  { id: 'iatt-2', personName: 'Trivin', role: 'student', date: '2026-11-20', status: 'present', markedAt: '09:10 AM' },
+  { id: 'iatt-3', personName: 'Trivin', role: 'student', date: '2026-11-19', status: 'present', markedAt: '08:55 AM' },
+  { id: 'iatt-4', personName: 'Trivin', role: 'student', date: '2026-11-18', status: 'present', markedAt: '09:05 AM' }
+];
+
+const initialInternshipDocuments: InternshipDocument[] = [
+  {
+    id: 'doc-1',
+    title: 'Nexora Multi-Platform Engineering Architecture v2.0',
+    description: 'System technical manual covering Capacitor 8 bridges, Electron packaging, and Supabase pooling.',
+    fileName: 'Nexora_Architecture_Whitepaper_v2.pdf',
+    fileType: 'application/pdf',
+    fileSize: '1.8 MB',
+    uploadedBy: 'Trivin',
+    uploadedAt: '2026-11-18'
+  },
+  {
+    id: 'doc-2',
+    title: 'AI Machine Learning Performance Rubric Specification',
+    description: 'Mathematical formulation of NLTK report scoring and Random Forest hyperparameter tuning.',
+    fileName: 'AI_ML_Rubric_Specification.pdf',
+    fileType: 'application/pdf',
+    fileSize: '840 KB',
+    uploadedBy: 'Trivin',
+    uploadedAt: '2026-11-16'
+  }
+];
+
+const initialInternshipAnnouncements: InternshipAnnouncement[] = [
+  {
+    id: 'iann-1',
+    title: 'Mid-Term Capstone Milestone Submissions Due Friday',
+    content: 'All interns enrolled in Cohort 2026-B must submit their Git repository URLs and demo links before Friday 5:00 PM for mentor grading.',
+    author: 'Chief Academic Office',
+    date: '2026-11-20',
+    priority: 'URGENT'
+  },
+  {
+    id: 'iann-2',
+    title: 'Supabase Cloud Pooler Upgrade Completed',
+    content: 'The database connection pooler has been upgraded for low-latency queries across South-East Asia. Offline sync will auto-resolve on reconnect.',
+    author: 'Platform Infrastructure Team',
+    date: '2026-11-17',
+    priority: 'NORMAL'
+  }
+];
+
 const initialAssignments: InternshipAssignment[] = [
   {
     id: 'asn-1',
@@ -453,6 +745,144 @@ export const portalStorage = {
     localStorage.setItem('nexora_internship_assignments', JSON.stringify(updated));
     return updated;
   },
+  // Advanced Internship Lifecycle Methods (Developed by Trivin)
+  getInternshipStudents: (): InternshipStudentProfile[] => {
+    const raw = localStorage.getItem('nexora_internship_students');
+    return raw ? JSON.parse(raw) : initialInternshipStudents;
+  },
+  saveInternshipStudent: (student: InternshipStudentProfile) => {
+    const all = portalStorage.getInternshipStudents();
+    const existingIdx = all.findIndex(s => s.id === student.id);
+    let updated;
+    if (existingIdx >= 0) {
+      updated = [...all];
+      updated[existingIdx] = student;
+    } else {
+      updated = [student, ...all];
+    }
+    localStorage.setItem('nexora_internship_students', JSON.stringify(updated));
+    return updated;
+  },
+  assignStudentMentor: (studentId: string, mentorName: string, mentorId: string) => {
+    const all = portalStorage.getInternshipStudents();
+    const updated = all.map(s => s.id === studentId ? { ...s, mentorName, mentorId } : s);
+    localStorage.setItem('nexora_internship_students', JSON.stringify(updated));
+    return updated;
+  },
+  getInternshipMentors: (): InternshipMentorProfile[] => {
+    const raw = localStorage.getItem('nexora_internship_mentors');
+    return raw ? JSON.parse(raw) : initialInternshipMentors;
+  },
+  getInternshipTasks: (): InternshipTask[] => {
+    const raw = localStorage.getItem('nexora_internship_tasks');
+    return raw ? JSON.parse(raw) : initialInternshipTasks;
+  },
+  saveInternshipTask: (t: Omit<InternshipTask, 'id'>) => {
+    const all = portalStorage.getInternshipTasks();
+    const newTask: InternshipTask = {
+      ...t,
+      id: `task-${Date.now()}`
+    };
+    const updated = [newTask, ...all];
+    localStorage.setItem('nexora_internship_tasks', JSON.stringify(updated));
+    return updated;
+  },
+  submitInternshipTask: (id: string, submissionText: string, submissionUrl?: string) => {
+    const all = portalStorage.getInternshipTasks();
+    const updated = all.map(t => t.id === id ? {
+      ...t,
+      status: 'submitted' as const,
+      submissionText,
+      submissionUrl: submissionUrl || t.submissionUrl,
+      submittedAt: new Date().toISOString()
+    } : t);
+    localStorage.setItem('nexora_internship_tasks', JSON.stringify(updated));
+    return updated;
+  },
+  gradeInternshipTask: (id: string, score: number, feedback: string) => {
+    const all = portalStorage.getInternshipTasks();
+    const updated = all.map(t => t.id === id ? {
+      ...t,
+      status: 'completed' as const,
+      score,
+      feedback
+    } : t);
+    localStorage.setItem('nexora_internship_tasks', JSON.stringify(updated));
+    return updated;
+  },
+  getInternshipReports: (): InternshipDailyReport[] => {
+    const raw = localStorage.getItem('nexora_internship_reports');
+    return raw ? JSON.parse(raw) : initialInternshipReports;
+  },
+  saveInternshipReport: (rep: Omit<InternshipDailyReport, 'id' | 'submittedAt'>) => {
+    const all = portalStorage.getInternshipReports();
+    const newRep: InternshipDailyReport = {
+      ...rep,
+      id: `rep-${Date.now()}`,
+      submittedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    const updated = [newRep, ...all];
+    localStorage.setItem('nexora_internship_reports', JSON.stringify(updated));
+    return updated;
+  },
+  reviewInternshipReport: (id: string, status: 'APPROVED' | 'REJECTED', reviewFeedback: string) => {
+    const all = portalStorage.getInternshipReports();
+    const updated = all.map(r => r.id === id ? { ...r, status, reviewFeedback } : r);
+    localStorage.setItem('nexora_internship_reports', JSON.stringify(updated));
+    return updated;
+  },
+  getInternshipAttendance: (): InternshipAttendanceRecord[] => {
+    const raw = localStorage.getItem('nexora_internship_attendance');
+    return raw ? JSON.parse(raw) : initialInternshipAttendance;
+  },
+  recordInternshipAttendance: (rec: Omit<InternshipAttendanceRecord, 'id' | 'markedAt'>) => {
+    const all = portalStorage.getInternshipAttendance();
+    const newRec: InternshipAttendanceRecord = {
+      ...rec,
+      id: `iatt-${Date.now()}`,
+      markedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    const updated = [newRec, ...all];
+    localStorage.setItem('nexora_internship_attendance', JSON.stringify(updated));
+    return updated;
+  },
+  getInternshipDocuments: (): InternshipDocument[] => {
+    const raw = localStorage.getItem('nexora_internship_documents');
+    return raw ? JSON.parse(raw) : initialInternshipDocuments;
+  },
+  saveInternshipDocument: (doc: Omit<InternshipDocument, 'id' | 'uploadedAt'>) => {
+    const all = portalStorage.getInternshipDocuments();
+    const newDoc: InternshipDocument = {
+      ...doc,
+      id: `doc-${Date.now()}`,
+      uploadedAt: new Date().toISOString().split('T')[0]
+    };
+    const updated = [newDoc, ...all];
+    localStorage.setItem('nexora_internship_documents', JSON.stringify(updated));
+    return updated;
+  },
+  deleteInternshipDocument: (id: string) => {
+    const all = portalStorage.getInternshipDocuments();
+    const updated = all.filter(d => d.id !== id);
+    localStorage.setItem('nexora_internship_documents', JSON.stringify(updated));
+    return updated;
+  },
+  getInternshipAnnouncements: (): InternshipAnnouncement[] => {
+    const raw = localStorage.getItem('nexora_internship_announcements');
+    return raw ? JSON.parse(raw) : initialInternshipAnnouncements;
+  },
+  saveInternshipAnnouncement: (ann: Omit<InternshipAnnouncement, 'id' | 'date'>) => {
+    const all = portalStorage.getInternshipAnnouncements();
+    const newAnn: InternshipAnnouncement = {
+      ...ann,
+      id: `iann-${Date.now()}`,
+      date: new Date().toISOString().split('T')[0]
+    };
+    const updated = [newAnn, ...all];
+    localStorage.setItem('nexora_internship_announcements', JSON.stringify(updated));
+    return updated;
+  },
+
   gradeAssignment: (id: string, score: number, feedback: string) => {
     const all = portalStorage.getAssignments();
     const updated = all.map(a => a.id === id ? { ...a, score, feedback, status: 'APPROVED' as const } : a);
