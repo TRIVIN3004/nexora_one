@@ -467,5 +467,43 @@ export const dprPortalService = {
     } catch (err: any) {
       return { success: false, error: err.message };
     }
+  },
+
+  /**
+   * Admin: Mark or update attendance for any team member
+   */
+  async adminMarkAttendance(
+    employee: DprAuthUser,
+    date: string,
+    status: 'Present' | 'Absent' | 'Leave',
+    checkInTime: string,
+    checkOutTime: string,
+    remarks: string,
+    adminName: string
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      const recordId = `ATT-${date}-${employee.id}`;
+      const payload = {
+        id: recordId,
+        employeeId: employee.id,
+        employeeName: employee.name,
+        department: employee.department || 'Engineering',
+        project: (employee.assignedProjects && employee.assignedProjects[0]) || 'Nexora One',
+        role: employee.role || 'member',
+        date,
+        checkInTime: status === 'Present' ? (checkInTime || '09:00') : '',
+        checkOutTime: status === 'Present' ? (checkOutTime || '') : '',
+        status,
+        remarks: remarks || `Marked ${status} by ${adminName}`,
+        markedBy: adminName,
+        updatedAt: new Date().toISOString()
+      };
+
+      const { error } = await dprSupabase.from('attendance').upsert(payload);
+      if (error) throw error;
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err.message || 'Failed to update attendance' };
+    }
   }
 };

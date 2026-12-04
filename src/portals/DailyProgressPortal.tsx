@@ -27,11 +27,14 @@ import {
   UserPlus,
   FileCheck,
   Send,
-  LogOut
+  LogOut,
+  Mail,
+  Shield
 } from 'lucide-react';
 import { dprAttendanceService, getLocalDateString } from '../services/dprAttendanceService';
 import type { AttendanceRecord, DprAuthUser } from '../services/dprAttendanceService';
 import { dprPortalService } from '../services/dprPortalService';
+import { dispatchResendEmail, resolvePersonalEmail } from '../services/emailService';
 import type {
   DprReportRecord,
   DprProjectRecord,
@@ -44,7 +47,7 @@ interface DailyProgressPortalProps {
   onOpenAttendance?: () => void;
 }
 
-type TabType = 'dashboard' | 'submit' | 'attendance' | 'reports' | 'calendar' | 'analytics' | 'team';
+type TabType = 'dashboard' | 'submit' | 'attendance' | 'reports' | 'calendar' | 'analytics' | 'team' | 'mail';
 
 export const DailyProgressPortal: React.FC<DailyProgressPortalProps> = ({ onBack, onOpenAttendance }) => {
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
@@ -100,7 +103,7 @@ export const DailyProgressPortal: React.FC<DailyProgressPortalProps> = ({ onBack
     };
   }, [loadPortalData]);
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = (currentUser?.role || '').toLowerCase() === 'admin';
   const todayStr = getLocalDateString();
 
   // Scoped reports (Admin sees all; team members see their own)
@@ -470,6 +473,101 @@ ADMIN FEEDBACK:
     }
   };
 
+  // ==================== ADMIN ATTENDANCE EDITOR & MAIL CENTER STATE ====================
+  const [adminAttEmpId, setAdminAttEmpId] = useState('');
+  const [adminAttDate, setAdminAttDate] = useState(todayStr);
+  const [adminAttStatus, setAdminAttStatus] = useState<'Present' | 'Absent' | 'Leave'>('Present');
+  const [adminAttRemarks, setAdminAttRemarks] = useState('');
+  const [isSavingAdminAtt, setIsSavingAdminAtt] = useState(false);
+
+  const [mailTargetType, setMailTargetType] = useState<'individual' | 'all' | 'custom'>('individual');
+  const [mailTargetEmpId, setMailTargetEmpId] = useState('');
+  const [mailCustomEmail, setMailCustomEmail] = useState('');
+  const [mailSubject, setMailSubject] = useState('Nexora DPR - Official Communication');
+  const [mailBody, setMailBody] = useState('Hello,\n\nPlease review the latest updates in the Nexora DPR Portal.');
+  const [isSendingMail, setIsSendingMail] = useState(false);
+
+  const handleAdminMarkAttendance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const emp = users.find(u => u.id === adminAttEmpId) || users.find(u => u.role !== 'admin');
+    if (!emp) return;
+    setIsSavingAdminAtt(true);
+    const res = await dprPortalService.adminMarkAttendance(
+      emp,
+      adminAttDate,
+      adminAttStatus,
+      '09:00',
+      adminAttStatus === 'Present' ? '17:30' : '',
+      adminAttRemarks,
+      currentUser?.name || 'Admin'
+    );
+    if (res.success) {
+      showToast(`✅ Attendance marked as ${adminAttStatus} for ${emp.name}!`);
+      setAdminAttRemarks('');
+      await loadPortalData(true);
+    } else {
+      alert(res.error || 'Failed to update attendance');
+    }
+    setIsSavingAdminAtt(false);
+  };
+
+  const handleSendAdminMail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mailSubject.trim() || !mailBody.trim()) return;
+    setIsSendingMail(true);
+
+    let recipients: string[] = [];
+    if (mailTargetType === 'custom') {
+      if (mailCustomEmail.includes('@')) recipients = [mailCustomEmail.trim()];
+    } else if (mailTargetType === 'all') {
+      recipients = Array.from(new Set(
+        users.filter(u => (u.role || '').toLowerCase() !== 'admin')
+          .map(u => resolvePersonalEmail(u))
+          .filter(Boolean)
+      ));
+    } else {
+      const emp = users.find(u => u.id === mailTargetEmpId) || users.find(u => (u.role || '').toLowerCase() !== 'admin');
+      if (emp) {
+        const em = resolvePersonalEmail(emp);
+        if (em) recipients = [em];
+      }
+    }
+
+    if (recipients.length === 0) {
+      alert('No valid recipient email resolved.');
+      setIsSendingMail(false);
+      return;
+    }
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+        <div style="background: #06152F; color: #ffffff; padding: 20px 24px;">
+          <h2 style="margin: 0; font-size: 18px;">${mailSubject}</h2>
+        </div>
+        <div style="padding: 24px; background: #ffffff; color: #1e293b; white-space: pre-wrap; line-height: 1.6;">
+          ${mailBody}
+          <p style="font-size: 12px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+            Sent by ${currentUser?.name || 'Admin'} via Nexora One • Developed by Trivin
+          </p>
+        </div>
+      </div>
+    `;
+
+    const res = await dispatchResendEmail({
+      to: recipients.length === 1 ? recipients[0] : recipients,
+      subject: mailSubject,
+      html,
+      text: mailBody
+    });
+
+    if (res.success) {
+      showToast(`📧 Email dispatched to ${recipients.length} recipient(s)!`);
+    } else {
+      alert(`Email failed: ${res.error || 'Unknown error'}`);
+    }
+    setIsSendingMail(false);
+  };
+
   // ==================== COMPUTED ANALYTICS ====================
   const analyticsData = useMemo(() => {
     const totalHours = scopedReports.reduce((a, r) => a + (Number(r.hoursWorked) || 0), 0);
@@ -523,10 +621,13 @@ ADMIN FEEDBACK:
     { id: 'dashboard', label: 'Dashboard', icon: <TrendingUp className="w-4 h-4" /> },
     { id: 'submit', label: todayUserReport ? 'Modify Today DPR' : 'Submit DPR', icon: <Plus className="w-4 h-4" /> },
     { id: 'attendance', label: 'Attendance & Leave', icon: <Clock className="w-4 h-4" /> },
-    { id: 'reports', label: 'Reports Registry', icon: <FileText className="w-4 h-4" /> },
+    { id: 'reports', label: isAdmin && pendingReports.length > 0 ? `Reports (${pendingReports.length})` : 'Reports Registry', icon: <FileText className="w-4 h-4" /> },
     { id: 'calendar', label: 'Calendar', icon: <CalendarIcon className="w-4 h-4" /> },
     { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
-    ...(isAdmin ? [{ id: 'team' as TabType, label: 'Team & Projects', icon: <Users className="w-4 h-4" /> }] : [])
+    ...(isAdmin ? [
+      { id: 'team' as TabType, label: 'Team & Projects', icon: <Users className="w-4 h-4" /> },
+      { id: 'mail' as TabType, label: 'Mail Center', icon: <Mail className="w-4 h-4" /> }
+    ] : [])
   ];
 
   return (
@@ -548,6 +649,36 @@ ADMIN FEEDBACK:
             <span>{toast}</span>
           </div>
         )}
+
+        {/* Active Session & Role Indicator Bar */}
+        <div className="px-4 py-2.5 rounded-2xl bg-white dark:bg-[#06152F]/70 border border-black/5 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Shield className={`w-4 h-4 ${isAdmin ? 'text-amber-500' : 'text-brand-blue'}`} />
+            <span className="font-bold text-brand-navy dark:text-white">
+              {currentUser?.name || 'Not Signed In'}
+            </span>
+            <span className="text-slate-400 font-mono text-[11px]">({currentUser?.email || '—'})</span>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${
+              isAdmin
+                ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+                : 'bg-brand-blue/10 text-brand-blue border-brand-blue/20'
+            }`}>
+              {isAdmin ? 'ADMIN ACCESS' : (currentUser?.role || 'MEMBER').toUpperCase()}
+            </span>
+          </div>
+
+          {onOpenAttendance && (
+            <button
+              onClick={() => {
+                dprAttendanceService.clearSession();
+                onOpenAttendance();
+              }}
+              className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-brand-blue hover:text-white text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+            >
+              Switch Account
+            </button>
+          )}
+        </div>
 
         {/* Navigation Tabs Pill Bar + Refresh */}
         <div className="flex items-center justify-between gap-2">
@@ -1034,6 +1165,67 @@ ADMIN FEEDBACK:
         {/* ==================== TAB 3: ATTENDANCE & LEAVE ==================== */}
         {activeTab === 'attendance' && (
           <div className="space-y-6">
+            {/* Admin Workforce Attendance Editor */}
+            {isAdmin && (
+              <form onSubmit={handleAdminMarkAttendance} className="p-5 rounded-3xl bg-white dark:bg-[#06152F]/70 border border-amber-500/20 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-black text-brand-navy dark:text-white flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-amber-500" />
+                      <span>Admin Workforce Attendance Control</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500">Mark or override attendance for any team member directly in Supabase</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                  <select
+                    value={adminAttEmpId}
+                    onChange={e => setAdminAttEmpId(e.target.value)}
+                    className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs"
+                  >
+                    <option value="">Select Employee...</option>
+                    {users.filter(u => (u.role || '').toLowerCase() !== 'admin').map(u => (
+                      <option key={u.id} value={u.id}>{u.name} ({u.id})</option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="date"
+                    value={adminAttDate}
+                    onChange={e => setAdminAttDate(e.target.value)}
+                    className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs"
+                  />
+
+                  <select
+                    value={adminAttStatus}
+                    onChange={e => setAdminAttStatus(e.target.value as 'Present' | 'Absent' | 'Leave')}
+                    className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-bold"
+                  >
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Leave">Leave</option>
+                  </select>
+
+                  <input
+                    type="text"
+                    placeholder="Remarks (optional)"
+                    value={adminAttRemarks}
+                    onChange={e => setAdminAttRemarks(e.target.value)}
+                    className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={isSavingAdminAtt}
+                    className="py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer"
+                  >
+                    {isSavingAdminAtt ? 'Saving...' : 'Update Attendance'}
+                  </button>
+                </div>
+              </form>
+            )}
+
             {/* Today's Workforce Attendance (Admin) or Personal History */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
               {/* Attendance Records List */}
@@ -1520,6 +1712,116 @@ ADMIN FEEDBACK:
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 8: ADMIN MAIL CENTER ==================== */}
+        {activeTab === 'mail' && isAdmin && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <form onSubmit={handleSendAdminMail} className="p-5 rounded-3xl bg-white dark:bg-[#06152F]/70 border border-black/5 dark:border-white/10 shadow-sm space-y-4">
+              <div>
+                <h3 className="text-base font-black text-brand-navy dark:text-white flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-brand-blue" />
+                  <span>Admin Email Dispatch Center</span>
+                </h3>
+                <p className="text-xs text-slate-500">Send live emails via Nexora CORS Proxy & Resend (works on Android APK, Desktop & Web)</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Recipient Scope</label>
+                  <select
+                    value={mailTargetType}
+                    onChange={e => setMailTargetType(e.target.value as 'individual' | 'all' | 'custom')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-bold"
+                  >
+                    <option value="individual">Individual Team Member</option>
+                    <option value="all">All Team Members</option>
+                    <option value="custom">Custom Email Address</option>
+                  </select>
+                </div>
+
+                {mailTargetType === 'individual' && (
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Select Member</label>
+                    <select
+                      value={mailTargetEmpId}
+                      onChange={e => setMailTargetEmpId(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs"
+                    >
+                      <option value="">Choose Employee...</option>
+                      {users.filter(u => (u.role || '').toLowerCase() !== 'admin').map(u => (
+                        <option key={u.id} value={u.id}>{u.name} ({resolvePersonalEmail(u)})</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {mailTargetType === 'custom' && (
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Recipient Email</label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="recipient@gmail.com"
+                      value={mailCustomEmail}
+                      onChange={e => setMailCustomEmail(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Subject</label>
+                <input
+                  type="text"
+                  required
+                  value={mailSubject}
+                  onChange={e => setMailSubject(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Message</label>
+                <textarea
+                  required
+                  rows={5}
+                  value={mailBody}
+                  onChange={e => setMailBody(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSendingMail}
+                className="w-full py-3 rounded-2xl bg-brand-blue text-white text-xs font-black uppercase tracking-wider shadow-md cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <Send className="w-4 h-4" />
+                <span>{isSendingMail ? 'Dispatching Email...' : 'Send Live Email'}</span>
+              </button>
+            </form>
+
+            {/* Personal Email Directory */}
+            <div className="p-5 rounded-3xl bg-white dark:bg-[#06152F]/70 border border-black/5 dark:border-white/10 shadow-sm space-y-3">
+              <div>
+                <h4 className="text-sm font-black text-brand-navy dark:text-white">Resolved Personal Email Directory</h4>
+                <p className="text-xs text-slate-500">Verified Gmail targets used for automated attendance & DPR alerts</p>
+              </div>
+              <div className="space-y-2 max-h-96 overflow-y-auto no-scrollbar">
+                {users.filter(u => (u.role || '').toLowerCase() !== 'admin').map(u => (
+                  <div key={u.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-black/5 dark:border-white/5 flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-bold text-brand-navy dark:text-white">{u.name}</span>
+                      <span className="text-[10px] text-slate-400 block">{u.id} • {u.email}</span>
+                    </div>
+                    <span className="text-[11px] font-mono text-brand-blue">{resolvePersonalEmail(u)}</span>
                   </div>
                 ))}
               </div>

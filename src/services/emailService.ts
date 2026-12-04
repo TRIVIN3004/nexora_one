@@ -98,12 +98,43 @@ export interface SendEmailParams {
   text?: string;
 }
 
+export const DPR_EMAIL_PROXY_URL = 'https://dpr-nexora.vercel.app/api/send-email';
+
 /**
- * Dispatch an email directly using Resend's public REST API
+ * Dispatch an email via Nexora's CORS-enabled Vercel email proxy (works on Android APK, iOS, Web & Desktop),
+ * with direct Resend API fallback.
  */
 export const dispatchResendEmail = async (params: SendEmailParams): Promise<{ success: boolean; id?: string; error?: string }> => {
   const recipients = Array.isArray(params.to) ? params.to : [params.to];
 
+  // 1. Primary: CORS-enabled Vercel serverless proxy (essential for Android/iOS Capacitor WebView)
+  try {
+    const proxyRes = await fetch(DPR_EMAIL_PROXY_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        to: recipients,
+        subject: params.subject,
+        html: params.html,
+        text: params.text || '',
+        from: RESEND_FROM_EMAIL,
+        apiKey: RESEND_API_KEY
+      })
+    });
+
+    const proxyData = await proxyRes.json().catch(() => ({}));
+    if (proxyRes.ok && proxyData.success) {
+      console.log('✅ Email Dispatched via Nexora Proxy:', proxyData.id);
+      return { success: true, id: proxyData.id };
+    }
+    console.warn('Proxy email dispatch returned non-ok, trying direct Resend:', proxyData);
+  } catch (proxyErr) {
+    console.warn('Proxy email fetch exception, trying direct Resend:', proxyErr);
+  }
+
+  // 2. Fallback: Direct Resend REST API (works in Electron Desktop / Node)
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
