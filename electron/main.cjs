@@ -11,6 +11,7 @@ function createWindow() {
     minWidth: 420,
     minHeight: 640,
     title: 'Nexora One - Unified Application Hub',
+    icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#06152F',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
