@@ -12,6 +12,7 @@ export interface DprAuthUser {
   id: string;
   name: string;
   email: string;
+  personalEmail?: string;
   role: string;
   department: string;
   assignedProjects?: string[];
@@ -165,6 +166,7 @@ export const dprAttendanceService = {
         id: dbUser.id,
         name: dbUser.name,
         email: dbUser.email,
+        personalEmail: dbUser.personalEmail || dbUser.personal_email,
         role: dbUser.role || 'member',
         department: dbUser.department || 'Engineering',
         assignedProjects: dbUser.assignedProjects || ['Nexora One'],
