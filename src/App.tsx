@@ -77,11 +77,13 @@ function App() {
     setActivePortal(portal);
   };
 
-  // Desktop Responsive Mode
+  // Desktop Responsive Mode (always default to true inside Electron Desktop App)
+  const isElectronRuntime = typeof navigator !== 'undefined' && /electron/i.test(navigator.userAgent);
   const [isDesktopMode, setIsDesktopMode] = useState<boolean>(() => {
+    if (isElectronRuntime) return true;
     const saved = localStorage.getItem('nexora_desktop_mode');
     if (saved !== null) return saved === 'true';
-    return window.innerWidth >= 840;
+    return window.innerWidth >= 768;
   });
 
   const toggleDesktopMode = () => {

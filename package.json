@@ -19,6 +19,7 @@
   "build": {
     "appId": "com.nexoratechs.nexoraone",
     "productName": "Nexora One",
+    "icon": "electron/icon.ico",
     "directories": {
       "output": "dist_desktop"
     },
@@ -28,6 +29,7 @@
       "package.json"
     ],
     "win": {
+      "icon": "electron/icon.ico",
       "target": [
         "dir",
         "portable"

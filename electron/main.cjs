@@ -5,13 +5,17 @@ const fs = require('fs');
 let mainWindow;
 
 function createWindow() {
+  const icoPath = path.join(__dirname, 'icon.ico');
+  const pngPath = path.join(__dirname, 'icon.png');
+  const windowIcon = fs.existsSync(icoPath) ? icoPath : pngPath;
+
   mainWindow = new BrowserWindow({
-    width: 1240,
-    height: 840,
-    minWidth: 420,
-    minHeight: 640,
+    width: 1366,
+    height: 860,
+    minWidth: 960,
+    minHeight: 680,
     title: 'Nexora One - Unified Application Hub',
-    icon: path.join(__dirname, 'icon.png'),
+    icon: windowIcon,
     backgroundColor: '#06152F',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -20,6 +24,9 @@ function createWindow() {
     },
     autoHideMenuBar: true
   });
+
+  // Always launch as full desktop workstation window
+  mainWindow.maximize();
 
   // Enable F12 to toggle DevTools
   mainWindow.webContents.on('before-input-event', (event, input) => {
@@ -47,6 +54,10 @@ function createWindow() {
     const targetFile = fs.existsSync(primaryPath) ? primaryPath : fallbackPath;
     mainWindow.loadFile(targetFile);
   }
+}
+
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.nexoratechs.nexoraone');
 }
 
 app.whenReady().then(() => {
